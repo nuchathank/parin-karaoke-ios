@@ -39,11 +39,14 @@
   #title h1 { font-size: clamp(22px, 4vw, 56px); font-weight: 800; color: var(--gold); line-height: 1.2; text-shadow: 0 3px 16px #000; }
   #title p { font-size: clamp(14px, 2vw, 26px); margin-top: .3em; text-shadow: 0 2px 10px #000; }
   body.playing #title { opacity: 0; } body.playing.showinfo #title { opacity: 1; transition: opacity .3s; }
-  #next { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 6; width: min(34vw, 380px); background: #140a24cc; border: 2px solid var(--pink); border-radius: 14px; padding: 10px 14px; pointer-events: none; transition: opacity .6s; }
+  #next { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; width: min(34vw, 380px); background: #140a24cc; border: 2px solid var(--pink); border-radius: 14px; padding: 10px 14px; pointer-events: none; transition: opacity .6s; }
   #next h2 { font-size: 14px; color: var(--pink); margin-bottom: 4px; }
   #next ol { padding-left: 1.2em; font-size: 16px; line-height: 1.5; } #next li span { color: var(--dim); font-size: .8em; }
   body.playing #next { opacity: 0; } body.playing.showinfo #next { opacity: 1; }
   body.idle #title, body.idle #next { display: none; }
+  #qrCorner { position: absolute; top: calc(2.5vh + env(safe-area-inset-top, 0px)); right: 2vw; z-index: 7; display: none; flex-direction: column; align-items: center; gap: .4vh; padding: .8vh .8vw; border-radius: 14px; background: #fff; border: 3px solid var(--pink); box-shadow: 0 6px 24px #0008; pointer-events: none; text-align: center; }
+  body:not(.idle) #qrCorner { display: flex; } body.noqrc #qrCorner, body.mode-screen #qrCorner { display: none !important; }
+  #qrCorner img { width: clamp(84px, 13vh, 150px); display: block; image-rendering: pixelated; } #qrCorner b { font-size: clamp(10px, 1.4vh, 15px); color: #140a24; line-height: 1.2; }
   #idle { position: absolute; inset: 0; display: none; align-items: center; justify-content: flex-start; padding: 3vh 4vw; z-index: 4; }
   body.idle #idle { display: flex; }
   #idle .panel { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: min(40vw, 420px); padding: 2vh 2vw; border-radius: 22px; background: rgba(14, 6, 28, .6); }
@@ -111,6 +114,14 @@
   #scGrade { font-size: clamp(22px, 4vw, 52px); font-weight: 800; color: var(--pink); min-height: 1.3em; }
   #scSong { margin-top: 1vh; font-size: clamp(14px, 1.8vw, 24px); } #scSrc { margin-top: .6vh; font-size: clamp(11px, 1.2vw, 15px); color: var(--dim); }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .mini { margin-bottom: 12px; }
+  .miniBox { position: relative; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; border: 2px solid var(--line); }
+  .miniBox iframe, .miniBox video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; object-fit: contain; }
+  #miniYtWrap { position: absolute; inset: 0; } #miniVid { display: none; }
+  #miniIdle { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; background: linear-gradient(#1c0d33, #0d0618); color: var(--gold); font-weight: 800; font-size: 20px; line-height: 1.4; }
+  #miniIdle small { color: var(--dim); font-weight: 400; font-size: 13px; }
+  .miniBar { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-top: 6px; font-size: 13px; color: var(--dim); } .miniBar #miniT { color: var(--gold); font-weight: 700; overflow-wrap: anywhere; }
+  body.mode-player #mini { display: none; }
   #toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--gold); color: #261300; font-weight: 700; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; text-align: center; z-index: 80; }
   #toast.on { opacity: 1; } #st { font-size: 12px; color: var(--dim); } input[type=file] { display: none; }
 </style>
@@ -126,6 +137,7 @@
   <div id="tapHint">แตะที่วิดีโอเพื่อเริ่มเล่น (ครั้งแรกครั้งเดียว)</div>
   <div id="title"><h1 id="t1"></h1><p id="t2"></p></div>
   <aside id="next"><h2>คิวถัดไป</h2><ol id="nextList"></ol></aside>
+  <div id="qrCorner"><img id="qrc" alt=""><b>สแกนจองเพลงที่นี่!</b></div>
   <div id="idle"><div class="panel">
     <img id="qr" alt="QR สำหรับจองเพลง"><small id="roomTxt"></small>
     <h1>PARIN KARAOKE</h1><p>ยังไม่มีเพลงในคิว สแกน QR เพื่อจองเพลงจากมือถือ</p>
@@ -153,6 +165,9 @@
   <main>
     <section class="tab on" id="s1"><ul id="qlist"></ul><div id="qempty" class="empty">ยังไม่มีเพลงรอ ไปที่แท็บค้นหาเพื่อจอง</div></section>
     <section class="tab" id="s2">
+      <div class="mini" id="mini">
+        <div class="miniBox" id="miniBox"><div id="miniYtWrap"><div id="miniYt"></div></div><video id="miniVid" muted playsinline></video><div id="miniIdle">PARIN KARAOKE<br><small>ยังไม่มีเพลงในคิว</small></div></div>
+        <div class="miniBar"><span id="miniT"></span><button id="miniHide" style="padding:4px 10px;font-size:12px">ซ่อนจอ</button></div></div>
       <input id="q" type="search" placeholder="ค้นหา YouTube หรือวางลิงก์วิดีโอ" autocomplete="off">
       <div class="seg"><label><input type="checkbox" id="kw" checked> เติมคำว่า karaoke ให้อัตโนมัติ</label></div>
       <div class="seg"><button id="sortV" class="on">ยอดวิวสูงสุด</button><button id="sortR">ตรงคำค้นที่สุด</button></div>
@@ -164,6 +179,9 @@
       <ul id="hlist"></ul><div id="hinfo" class="empty"></div>
     </section>
     <section class="tab" id="s3">
+      <div class="card"><h3>QR มุมจอ</h3>
+      <div class="vrow"><button id="qrOn">QR มุมจอ: เปิด</button></div>
+      <p class="hint">แสดง QR เล็กๆ ที่มุมขวาบนของจอหลักระหว่างเล่นเพลง ให้คนอื่นสแกนจองเพลงได้ตลอด (ตอนยังไม่มีเพลงจะแสดง QR ใหญ่เหมือนเดิม)</p></div>
       <div class="card"><h3>จอที่สอง (แสดงเหมือนจอหลัก)</h3>
         <p class="hint">เปิดลิงก์นี้บนแท็บเล็ต/คอม/มือถืออีกเครื่อง จะเห็นภาพเดียวกับจอหลัก (วิดีโอไม่มีเสียง) พร้อมคิวและคะแนน เหมาะวางหน้านักร้อง</p>
         <div id="scrLink" class="hint" style="word-break:break-all"></div><div class="vrow"><button id="scrCopy">คัดลอกลิงก์จอที่สอง</button></div></div>
@@ -2514,13 +2532,13 @@ const MODE = SCREEN_ROOM ? 'screen' : ROOM ? 'remote' : 'player';
 document.body.className = 'mode-' + MODE;
 
 // ================= สถานะที่ UI รีโมตใช้ =================
-let state = { endSound: 'clap', scoreOn: true, applauseOn: true, scoreMode: 'fun', applauseTest: 0, queue: [], now: null, paused: false, tempo: 1, volume: .8, bg: 'purple', bgOpts: {}, histVer: 0 };
+let state = { qrCorner: true, endSound: 'clap', scoreOn: true, applauseOn: true, scoreMode: 'fun', applauseTest: 0, queue: [], now: null, paused: false, tempo: 1, volume: .8, bg: 'purple', bgOpts: {}, histVer: 0 };
 let T = { send() {} };            // ช่องส่งคำสั่ง (ภายในเครื่อง หรือผ่าน PeerJS)
 const pending = {};               // rid -> callback ของการค้นหา
 
 function onMsg(m) {
   if (m.type === 'state') { state = m.state; if (MODE === 'screen') screenApply(); else render(); }
-  else if (m.type === 'sync') { if (MODE === 'screen') screenSync(m); }
+  else if (m.type === 'sync') { if (MODE === 'screen') screenSync(m); else if (MODE === 'remote') miniSync(m); }
   else if (m.type === 'search' && pending[m.rid]) { pending[m.rid](m); delete pending[m.rid]; }
   else if (m.type === 'hist') { hist = m.items; histVer = state.histVer; renderHist(); }
 }
@@ -2540,7 +2558,7 @@ const NY_URL = 'newyear-2027.jpg';
 
 if (MODE === 'player') {
   history = LS.get('parin_hist', []);
-  S = { endSound: settings.endSound || 'clap', scoreOn: settings.scoreOn ?? true, applauseOn: settings.applauseOn ?? true, scoreMode: settings.scoreMode || 'fun', applauseTest: 0, queue: [], now: null, paused: false, tempo: 1, volume: settings.volume ?? .8, bg: settings.bg || 'newyear', bgOpts: { newyear: false, custom: !!LS.get('parin_bgimg', null) }, histVer: 0 };
+  S = { qrCorner: settings.qrCorner ?? true, endSound: settings.endSound || 'clap', scoreOn: settings.scoreOn ?? true, applauseOn: settings.applauseOn ?? true, scoreMode: settings.scoreMode || 'fun', applauseTest: 0, queue: [], now: null, paused: false, tempo: 1, volume: settings.volume ?? .8, bg: settings.bg || 'newyear', bgOpts: { newyear: false, custom: !!LS.get('parin_bgimg', null) }, histVer: 0 };
   state = S;
   const probe = new Image();
   probe.onload = () => { S.bgOpts.newyear = true; changed(); };
@@ -2589,6 +2607,7 @@ function handle(m, reply, isLocal) {
     case 'applause': S.applauseOn = !!m.on; settings.applauseOn = S.applauseOn; saveSettings(); break;
     case 'scoremode': S.scoreMode = m.mode === 'mic' ? 'mic' : 'fun'; settings.scoreMode = S.scoreMode; saveSettings(); break;
     case 'endsound': if (['clap', 'cheer', 'fanfare', 'drum', 'chime', 'horn', 'random'].includes(m.name)) { S.endSound = m.name; settings.endSound = m.name; saveSettings(); } else return; break;
+    case 'qrcorner': S.qrCorner = !!m.on; settings.qrCorner = S.qrCorner; saveSettings(); break;
     case 'testapplause': S.applauseTest++; break;
     case 'setkey': if (isLocal) { settings.apiKey = cut(m.key, 100).trim(); saveSettings(); } return;
     default: return;
@@ -2645,13 +2664,14 @@ async function resolveInfo(url) {
 // ---------- เครื่องเล่น YouTube ----------
 let started = false, curUid = null, yt = null, ytReady = false, ytPending = null;
 if (MODE === 'player') { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); }
+function noCC() { try { if (yt) { yt.unloadModule('captions'); yt.unloadModule('cc'); } } catch {} }   // ปิดคำบรรยายของ YouTube ไม่ให้บังเนื้อเพลง
 window.onYouTubeIframeAPIReady = () => {
   yt = new YT.Player('ytp', { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
-    playerVars: { playsinline: 1, controls: 0, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1, origin: location.origin },
+    playerVars: { playsinline: 1, controls: 0, rel: 0, fs: 0, cc_load_policy: 0, iv_load_policy: 3, disablekb: 1, origin: location.origin },
     events: {
       onReady: () => { ytReady = true; if (ytPending) { yt.loadVideoById(ytPending); ytPending = null; } applyPlayback(); },
       onStateChange: (e) => {
-        if (e.data === 1) document.body.classList.remove('needtap');
+        if (e.data === 1) { document.body.classList.remove('needtap'); noCC(); }
         if (e.data === 2 && S.now && !S.paused) setTimeout(() => { try { if (S.now && !S.paused && yt.getPlayerState() === 2) yt.playVideo(); } catch {} }, 700);   // เผลอแตะโดนวิดีโอแล้วหยุด: เล่นต่อเอง (สั่งหยุดผ่านรีโมตเท่านั้น)
         if (e.data === 0 && S.now && S.now.uid === curUid) finishSong(S.now.uid);
       },
@@ -2865,7 +2885,7 @@ function applyBg() {
 function applyPlayback() {
   if (MODE !== 'player') return;
   const n = S.now;
-  document.body.classList.toggle('idle', !n);
+  document.body.classList.toggle('idle', !n); document.body.classList.toggle('noqrc', S.qrCorner === false);
   document.body.classList.toggle('playing', !!n && started);
   $('t1').textContent = n ? n.title : ''; $('t2').textContent = n ? n.artist : '';
   $('nextList').innerHTML = S.queue.length ? S.queue.slice(0, 5).map(q => `<li>${esc(q.title)} <span>${esc(q.artist)}</span></li>`).join('') : '<li><span>ไม่มีเพลงรอ</span></li>';
@@ -2899,7 +2919,7 @@ function showQR() {
   const url = location.origin === 'null' || location.protocol === 'file:' ? '' : location.href.split('#')[0] + '#r=' + settings.room;
   $('roomTxt').textContent = url ? 'รหัสห้อง: ' + settings.room : 'ต้องเปิดผ่านเว็บ (https) จึงจะสร้าง QR ได้';
   if (!url) return;
-  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('qr').src = qr.createDataURL(8, 4); $('qr').style.display = 'block'; } catch { $('roomTxt').textContent = url; }
+  try { const qr = qrcode(0, 'M'); qr.addData(url); qr.make(); $('qr').src = qr.createDataURL(8, 4); $('qrc').src = $('qr').src; $('qr').style.display = 'block'; } catch { $('roomTxt').textContent = url; }
   $('roomInfo').innerHTML = 'รหัสห้อง: <b>' + esc(settings.room) + '</b><br>ลิงก์รีโมต: ' + esc(url); updateScrLink(settings.room);
 }
 function openPeer(attempt) {
@@ -2960,8 +2980,8 @@ if (MODE === 'screen') {
   const s2 = document.createElement('script'); s2.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s2);
   window.onYouTubeIframeAPIReady = () => {
     yt = new YT.Player('ytp', { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
-      playerVars: { playsinline: 1, controls: 0, rel: 0, fs: 0, iv_load_policy: 3, disablekb: 1, mute: 1, origin: location.origin },
-      events: { onReady: () => { ytReady = true; try { yt.mute(); } catch {} screenApply(); } } });
+      playerVars: { playsinline: 1, controls: 0, rel: 0, fs: 0, cc_load_policy: 0, iv_load_policy: 3, disablekb: 1, mute: 1, origin: location.origin },
+      events: { onReady: () => { ytReady = true; try { yt.mute(); } catch {} screenApply(); }, onStateChange: (e) => { if (e.data === 1) noCC(); } } });
   };
   document.querySelector('#start h1').textContent = 'จอที่สอง';
   document.querySelector('#start p').textContent = 'จอนี้แสดงเหมือนจอหลัก (วิดีโอไม่มีเสียง) แตะปุ่มเพื่อเริ่มและเต็มจอ';
@@ -3000,6 +3020,43 @@ function screenSync(m) {
   try { if (Math.abs(yt.getCurrentTime() - m.t) > 2.5) yt.seekTo(m.t + 0.3, true); } catch {}
 }
 
+
+// ================= จอเล็กในหน้าค้นหา: แสดงเหมือนจอหลัก (วิดีโอไม่มีเสียง ซิงก์เวลา) =================
+const mini = { yt: null, ready: false, loading: false, uid: null, sync: null };
+const miniOff = () => LS_get('parin_mini_off');
+function LS_get(k) { try { return JSON.parse(localStorage.getItem(k)) || false; } catch { return false; } }
+const miniRunning = () => MODE === 'remote' && $('s2').classList.contains('on') && !miniOff();
+function miniInit() {
+  mini.yt = new YT.Player('miniYt', { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com',
+    playerVars: { playsinline: 1, controls: 0, rel: 0, fs: 0, cc_load_policy: 0, iv_load_policy: 3, disablekb: 1, mute: 1, origin: location.origin },
+    events: { onReady: () => { mini.ready = true; try { mini.yt.mute(); } catch {} miniApply(); },
+      onStateChange: (e) => { if (e.data === 1) { try { mini.yt.unloadModule('captions'); mini.yt.unloadModule('cc'); } catch {} } } } });
+}
+function miniApply() {
+  const n = state.now, off = miniOff();
+  $('miniT').textContent = n ? n.title : 'ยังไม่มีเพลงในคิว';
+  $('miniBox').style.display = off ? 'none' : 'block'; $('miniHide').textContent = off ? 'แสดงจอ' : 'ซ่อนจอ';
+  $('miniIdle').innerHTML = 'PARIN KARAOKE<br><small>ยังไม่มีเพลงในคิว</small>'; $('miniIdle').style.display = (!!n) ? 'none' : 'flex';
+  const stopIt = () => { if (mini.uid !== null) { if (mini.ready) { try { mini.yt.stopVideo(); } catch {} }  mini.uid = null; } };
+  if (!miniRunning()) return stopIt();
+  if (!n) return stopIt();
+  if (!mini.ready) { if (!mini.loading) { mini.loading = true; window.onYouTubeIframeAPIReady = miniInit; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); }  return; }
+  try {
+    if (n.uid !== mini.uid) { mini.uid = n.uid; const t = mini.sync && mini.sync.uid === n.uid ? mini.sync.t : 0; mini.yt.loadVideoById({ videoId: n.yt, startSeconds: t }); mini.yt.mute(); }
+    const rates = mini.yt.getAvailablePlaybackRates(), r = rates.reduce((a, b) => Math.abs(b - state.tempo) < Math.abs(a - state.tempo) ? b : a);
+    if (mini.yt.getPlaybackRate() !== r) mini.yt.setPlaybackRate(r);
+    const st = mini.yt.getPlayerState(); if (state.paused && st === 1) mini.yt.pauseVideo(); else if (!state.paused && st === 2) mini.yt.playVideo();
+  } catch {}
+}
+function miniSync(m) {
+  mini.sync = m; if (!miniRunning() || !state.now || m.uid !== state.now.uid) return;
+  try {
+    if (state.now.kind === 'video' && Math.abs($('miniVid').currentTime - m.t) > 2.5) $('miniVid').currentTime = m.t + 0.3;
+    else if (state.now.kind === 'youtube' && mini.ready && Math.abs(mini.yt.getCurrentTime() - m.t) > 2.5) mini.yt.seekTo(m.t + 0.3, true);
+  } catch {}
+}
+$('miniHide').onclick = () => { try { localStorage.setItem('parin_mini_off', JSON.stringify(!miniOff())); } catch {} miniApply(); };
+
 // ================= โหมดรีโมต: เชื่อมไปยังเครื่องเล่น =================
 let rpeer, rconn;
 function remoteConnect() {
@@ -3035,7 +3092,7 @@ if (MODE === 'remote') updateScrLink(ROOM);
 let hist = [], histVer = -1, curPrev = null;
 const BGIMG_THUMB = () => LS.get('parin_bgimg', '');
 function render() {
-  scoreEventUI(state.lastScore);
+  scoreEventUI(state.lastScore); if (MODE === 'remote') miniApply();
   const n = state.now;
   $('now').innerHTML = n ? `<b>${esc(n.title)}</b><span>${esc(n.artist)}${state.paused ? ' · หยุดชั่วคราว' : ' · กำลังเล่น'}</span>` : '<b>ยังไม่มีเพลงเล่น</b><span>จองเพลงแล้วจะเริ่มเล่นทันที</span>';
   $('bPause').textContent = state.paused ? 'เล่นต่อ' : 'หยุด';
@@ -3056,6 +3113,7 @@ function render() {
   $('scOn').textContent = 'คะแนน: ' + (state.scoreOn ? 'เปิด' : 'ปิด'); $('scOn').classList.toggle('on', !!state.scoreOn);
   if (document.activeElement !== $('sndSel')) $('sndSel').value = state.endSound || 'clap';
   $('clOn').textContent = 'เสียงตอนจบ: ' + (state.applauseOn ? 'เปิด' : 'ปิด'); $('clOn').classList.toggle('on', !!state.applauseOn);
+  $('qrOn').textContent = 'QR มุมจอ: ' + (state.qrCorner !== false ? 'เปิด' : 'ปิด'); $('qrOn').classList.toggle('on', state.qrCorner !== false);
   $('scMic').classList.toggle('on', state.scoreMode === 'mic'); $('scFun').classList.toggle('on', state.scoreMode !== 'mic');
   document.documentElement.style.setProperty('--hh', $('hd').offsetHeight + 'px');
   if ($('s4').classList.contains('on') && state.histVer !== histVer) loadHist();
@@ -3066,6 +3124,7 @@ $('bNext').onclick = () => { if (state.now && confirm('ข้ามเพลง�
 $('vol').oninput = (e) => send({ type: 'volume', value: e.target.value / 100 });
 $('tDn').onclick = () => send({ type: 'tempo', value: +(state.tempo - .05).toFixed(2) });
 $('tUp').onclick = () => send({ type: 'tempo', value: +(state.tempo + .05).toFixed(2) });
+$('qrOn').onclick = () => send({ type: 'qrcorner', on: state.qrCorner === false });
 $('scOn').onclick = () => send({ type: 'score', on: !state.scoreOn });
 $('clOn').onclick = () => send({ type: 'applause', on: !state.applauseOn });
 $('scMic').onclick = () => send({ type: 'scoremode', mode: 'mic' });
@@ -3076,6 +3135,7 @@ $('bgSw').onclick = (e) => { const b = e.target.closest('button'); if (b) send({
 function tab(n) {
   [1, 2, 3, 4].forEach(i => { $('s' + i).classList.toggle('on', i === n); $('n' + i).classList.toggle('on', i === n); });
   if (n === 4) loadHist(); if (n === 2) $('q').focus();
+  if (MODE === 'remote') miniApply();
 }
 ['n1', 'n2', 'n3', 'n4'].forEach((id, i) => $(id).onclick = () => tab(i + 1));
 
